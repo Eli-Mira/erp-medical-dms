@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Medical Company System — Architecture</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'JetBrains Mono', monospace;
+      background: #020617;
+      color: #e2e8f0;
+      min-height: 100vh;
+      padding: 24px;
+    }
+    .container { max-width: 1400px; margin: 0 auto; }
+    header { margin-bottom: 24px; }
+    .title-row { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+    .pulse-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: #34d399; box-shadow: 0 0 12px #34d399, 0 0 24px #34d399;
+      animation: pulse 2s ease-in-out infinite;
+    }
+    @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.5; transform: scale(0.9); } }
+    h1 { font-size: 28px; font-weight: 700; color: #f8fafc; }
+    .subtitle { color: #94a3b8; font-size: 14px; }
+    .diagram-card {
+      background: #0f172a;
+      border: 1px solid #1e293b;
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 24px;
+    }
+    svg { display: block; width: 100%; height: auto; }
+    .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+    .card {
+      background: #0f172a;
+      border: 1px solid #1e293b;
+      border-radius: 10px;
+      padding: 20px;
+    }
+    .card-header { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+    .card-dot { width: 10px; height: 10px; border-radius: 50%; }
+    .card-dot.cyan { background: #22d3ee; box-shadow: 0 0 8px #22d3ee; }
+    .card-dot.emerald { background: #34d399; box-shadow: 0 0 8px #34d399; }
+    .card-dot.violet { background: #a78bfa; box-shadow: 0 0 8px #a78bfa; }
+    .card-dot.amber { background: #fbbf24; box-shadow: 0 0 8px #fbbf24; }
+    .card h3 { font-size: 16px; font-weight: 600; color: #f1f5f9; }
+    .card ul { list-style: none; font-size: 12px; color: #94a3b8; line-height: 1.9; }
+    .card li::before { content: "• "; color: #64748b; margin-right: 6px; }
+    footer { margin-top: 32px; text-align: center; color: #475569; font-size: 11px; }
+    footer a { color: #22d3ee; text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title-row">
+        <div class="pulse-dot"></div>
+        <h1>Medical Company System — System Architecture</h1>
+      </div>
+      <p class="subtitle">Egyptian medical-distribution ERP-lite • FastAPI + PostgreSQL + Vanilla JS PWA • Arabic/English RTL</p>
+    </header>
+
+    <div class="diagram-card">
+      <svg viewBox="0 0 1300 880" xmlns="http://www.w3.org/2000/svg" font-family="JetBrains Mono, monospace">
+        <defs>
+          <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+            <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1e293b" stroke-width="0.5"/>
+          </pattern>
+          <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#34d399"/>
+          </marker>
+          <marker id="arrowCyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#22d3ee"/>
+          </marker>
+          <marker id="arrowViolet" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#a78bfa"/>
+          </marker>
+          <marker id="arrowAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#fbbf24"/>
+          </marker>
+          <marker id="arrowRose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#fb7185"/>
+          </marker>
+          <marker id="arrowOrange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#fb923c"/>
+          </marker>
+        </defs>
+
+        <!-- Background -->
+        <rect width="1300" height="880" fill="url(#grid)"/>
+
+        <!-- Region: Client / PWA -->
+        <rect x="40" y="40" width="580" height="320" rx="12" fill="none" stroke="#22d3ee" stroke-width="1.5" stroke-dasharray="8,4"/>
+        <text x="80" y="68" fill="#22d3ee" font-size="13" font-weight="600">Client Layer — PWA (Vanilla JS)</text>
+
+        <!-- Region: API / Backend -->
+        <rect x="40" y="390" width="580" height="320" rx="12" fill="none" stroke="#34d399" stroke-width="1.5" stroke-dasharray="8,4"/>
+        <text x="80" y="418" fill="#34d399" font-size="13" font-weight="600">API Layer — FastAPI (Python 3.14)</text>
+
+        <!-- Region: Database -->
+        <rect x="660" y="40" width="320" height="670" rx="12" fill="none" stroke="#a78bfa" stroke-width="1.5" stroke-dasharray="8,4"/>
+        <text x="680" y="68" fill="#a78bfa" font-size="13" font-weight="600">Data Layer — PostgreSQL</text>
+
+        <!-- Region: Infra / DevOps -->
+        <rect x="1010" y="40" width="250" height="670" rx="12" fill="none" stroke="#fbbf24" stroke-width="1.5" stroke-dasharray="8,4"/>
+        <text x="1030" y="68" fill="#fbbf24" font-size="13" font-weight="600">Infra & DevOps</text>
+
+        <!-- ARROWS (draw early, behind boxes) -->
+        <!-- PWA -> API -->
+        <path d="M 330 360 L 330 390" fill="none" stroke="#22d3ee" stroke-width="2" marker-end="url(#arrowCyan)"/>
+        <text x="340" y="372" fill="#22d3ee" font-size="10" text-anchor="middle">REST + WebSocket</text>
+
+        <!-- API -> DB (read) -->
+        <path d="M 620 450 L 660 450" fill="none" stroke="#34d399" stroke-width="2" marker-end="url(#arrow)"/>
+        <text x="640" y="442" fill="#34d399" font-size="10" text-anchor="middle">SQLAlchemy / psycopg3</text>
+
+        <!-- API -> DB (write) -->
+        <path d="M 620 530 L 660 530" fill="none" stroke="#34d399" stroke-width="2" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+        <text x="640" y="522" fill="#34d399" font-size="10" text-anchor="middle">Transactional (commit/rollback)</text>
+
+        <!-- API -> Alembic (migrations) -->
+        <path d="M 620 610 L 660 610" fill="none" stroke="#a78bfa" stroke-width="2" stroke-dasharray="4,3" marker-end="url(#arrowViolet)"/>
+        <text x="640" y="602" fill="#a78bfa" font-size="10" text-anchor="middle">Alembic migrations</text>
+
+        <!-- API -> Docker / Compose -->
+        <path d="M 620 690 L 1010 690" fill="none" stroke="#fbbf24" stroke-width="2" marker-end="url(#arrowAmber)"/>
+        <text x="815" y="682" fill="#fbbf24" font-size="10" text-anchor="middle">Container orchestration</text>
+
+        <!-- Security: HTTPS / JWT -->
+        <path d="M 330 200 L 1010 200 L 1010 150" fill="none" stroke="#fb7185" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arrowRose)"/>
+        <text x="670" y="192" fill="#fb7185" font-size="10" text-anchor="middle">JWT (HttpOnly) • HTTPS enforced</text>
+
+        <!-- COMPONENT BOXES -->
+        <!-- PWA Components -->
+        <g>
+          <!-- Box 1: Login/Auth -->
+          <rect x="80" y="90" width="220" height="110" rx="6" fill="#0f172a"/>
+          <rect x="80" y="90" width="220" height="110" rx="6" fill="rgba(8,51,68,0.4)" stroke="#22d3ee" stroke-width="1.5"/>
+          <text x="190" y="114" fill="#22d3ee" font-size="12" font-weight="600" text-anchor="middle">Auth Screen</text>
+          <text x="190" y="136" fill="#94a3b8" font-size="9" text-anchor="middle">demo_owner / demo_rep</text>
+          <text x="190" y="154" fill="#94a3b8" font-size="9" text-anchor="middle">demo_finance / demo_view</text>
+          <text x="190" y="178" fill="#34d399" font-size="9" text-anchor="middle">JWT → HttpOnly cookie</text>
+          <text x="190" y="196" fill="#94a3b8" font-size="8" text-anchor="middle">RTL toggle (AR/EN)</text>
+
+          <!-- Box 2: Dashboard -->
+          <rect x="330" y="90" width="260" height="110" rx="6" fill="#0f172a"/>
+          <rect x="330" y="90" width="260" height="110" rx="6" fill="rgba(8,51,68,0.4)" stroke="#22d3ee" stroke-width="1.5"/>
+          <text x="460" y="114" fill="#22d3ee" font-size="12" font-weight="600" text-anchor="middle">Dashboard</text>
+          <text x="460" y="136" fill="#94a3b8" font-size="9" text-anchor="middle">AR balances • Stock totals</text>
+          <text x="460" y="154" fill="#94a3b8" font-size="9" text-anchor="middle">Active items • Collections</text>
+          <text x="460" y="178" fill="#34d399" font-size="9" text-anchor="middle">Server-driven numbers</text>
+          <text x="460" y="196" fill="#94a3b8" font-size="8" text-anchor="middle">Lighthouse 100/100/100</text>
+
+          <!-- Box 3: Invoice Draft Flow -->
+          <rect x="80" y="220" width="510" height="120" rx="6" fill="#0f172a"/>
+          <rect x="80" y="220" width="510" height="120" rx="6" fill="rgba(8,51,68,0.4)" stroke="#22d3ee" stroke-width="1.5"/>
+          <text x="335" y="244" fill="#22d3ee" font-size="12" font-weight="600" text-anchor="middle">Invoice Draft Flow (Read/Write)</text>
+          <text x="100" y="270" fill="#94a3b8" font-size="9">Customer → Auto-branch → Warehouse → Line items (qty, discount, VAT)</text>
+          <text x="100" y="290" fill="#94a3b8" font-size="9">Server recalculates totals • Save as DRAFT (no stock/AR impact)</text>
+          <text x="100" y="310" fill="#e0b055" font-size="9" font-weight="600">POST /invoices/{id}/post → HTTP 409 (POSTING_ENABLED=false)</text>
+          <text x="100" y="330" fill="#94a3b8" font-size="8">PWA: Palette search • Mobile drawers • Print preview (A4/A5/A6)</text>
+        </g>
+
+        <!-- API Components -->
+        <g>
+          <!-- Box 4: Auth Router -->
+          <rect x="80" y="440" width="220" height="90" rx="6" fill="#0f172a"/>
+          <rect x="80" y="440" width="220" height="90" rx="6" fill="rgba(6,78,59,0.4)" stroke="#34d399" stroke-width="1.5"/>
+          <text x="190" y="464" fill="#34d399" font-size="12" font-weight="600" text-anchor="middle">Auth Router</text>
+          <text x="190" y="484" fill="#94a3b8" font-size="9" text-anchor="middle">/auth/login • /auth/me</text>
+          <text x="190" y="504" fill="#94a3b8" font-size="9" text-anchor="middle">JWT issue/refresh</text>
+          <text x="190" y="524" fill="#fb7185" font-size="8" text-anchor="middle">RBAC: owner/rep/finance/view</text>
+
+          <!-- Box 5: Sales / Invoices -->
+          <rect x="330" y="440" width="260" height="90" rx="6" fill="#0f172a"/>
+          <rect x="330" y="440" width="260" height="90" rx="6" fill="rgba(6,78,59,0.4)" stroke="#34d399" stroke-width="1.5"/>
+          <text x="460" y="464" fill="#34d399" font-size="12" font-weight="600" text-anchor="middle">Sales Router</text>
+          <text x="460" y="484" fill="#94a3b8" font-size="9" text-anchor="middle">CRUD draft invoices</text>
+          <text x="460" y="504" fill="#94a3b8" font-size="9" text-anchor="middle">Line validation (batch, expiry)</text>
+          <text x="460" y="524" fill="#e0b055" font-size="8" text-anchor="middle">post_invoice_atomic() tested</text>
+
+          <!-- Box 6: Inventory -->
+          <rect x="80" y="550" width="220" height="90" rx="6" fill="#0f172a"/>
+          <rect x="80" y="550" width="220" height="90" rx="6" fill="rgba(6,78,59,0.4)" stroke="#34d399" stroke-width="1.5"/>
+          <text x="190" y="574" fill="#34d399" font-size="12" font-weight="600" text-anchor="middle">Inventory Router</text>
+          <text x="190" y="594" fill="#94a3b8" font-size="9" text-anchor="middle">Stock balances per warehouse</text>
+          <text x="190" y="614" fill="#94a3b8" font-size="9" text-anchor="middle">Movements: adj, receive, count</text>
+          <text x="190" y="634" fill="#e0b055" font-size="8" text-anchor="middle">ck_stock_balance_nonneg</text>
+
+          <!-- Box 7: Finance / AR -->
+          <rect x="330" y="550" width="260" height="90" rx="6" fill="#0f172a"/>
+          <rect x="330" y="550" width="260" height="90" rx="6" fill="rgba(6,78,59,0.4)" stroke="#34d399" stroke-width="1.5"/>
+          <text x="460" y="574" fill="#34d399" font-size="12" font-weight="600" text-anchor="middle">Finance Router</text>
+          <text x="460" y="594" fill="#94a3b8" font-size="9" text-anchor="middle">AR ledger (debit/credit)</text>
+          <text x="460" y="614" fill="#94a3b8" font-size="9" text-anchor="middle">Receipts: cash / check</text>
+          <text x="460" y="634" fill="#e0b055" font-size="8" text-anchor="middle">Atomic Invoice→Stock→AR</text>
+
+          <!-- Box 8: Master Data / Reports -->
+          <rect x="80" y="660" width="510" height="90" rx="6" fill="#0f172a"/>
+          <rect x="80" y="660" width="510" height="90" rx="6" fill="rgba(6,78,59,0.4)" stroke="#34d399" stroke-width="1.5"/>
+          <text x="335" y="684" fill="#34d399" font-size="12" font-weight="600" text-anchor="middle">Master Data & Reports Router</text>
+          <text x="100" y="710" fill="#94a3b8" font-size="9">Customers • Products • Batches • Warehouses • Branches • Suppliers</text>
+          <text x="100" y="730" fill="#94a3b8" font-size="9">Sales targets • Marketing spend • Private accounts (protected)</text>
+          <text x="100" y="750" fill="#94a3b8" font-size="9">Audit log (actor, action, before/after JSON) • Reason codes</text>
+        </g>
+
+        <!-- Database Components -->
+        <g>
+          <!-- Box 9: Core Tables -->
+          <rect x="680" y="90" width="280" height="140" rx="6" fill="#0f172a"/>
+          <rect x="680" y="90" width="280" height="140" rx="6" fill="rgba(76,29,149,0.4)" stroke="#a78bfa" stroke-width="1.5"/>
+          <text x="820" y="114" fill="#a78bfa" font-size="12" font-weight="600" text-anchor="middle">Core Tables</text>
+          <text x="700" y="138" fill="#94a3b8" font-size="9">platform.user (12)</text>
+          <text x="700" y="156" fill="#94a3b8" font-size="9">platform.user_branch (6)</text>
+          <text x="700" y="174" fill="#94a3b8" font-size="9">sales.customer (24)</text>
+          <text x="700" y="192" fill="#94a3b8" font-size="9">inventory.product (4)</text>
+          <text x="700" y="210" fill="#94a3b8" font-size="9">inventory.batch (24)</text>
+          <text x="700" y="228" fill="#94a3b8" font-size="9">finance.ar_entry (ledger)</text>
+
+          <!-- Box 10: Transactional Tables -->
+          <rect x="680" y="250" width="280" height="160" rx="6" fill="#0f172a"/>
+          <rect x="680" y="250" width="280" height="160" rx="6" fill="rgba(76,29,149,0.4)" stroke="#a78bfa" stroke-width="1.5"/>
+          <text x="820" y="274" fill="#a78bfa" font-size="12" font-weight="600" text-anchor="middle">Transactional Tables</text>
+          <text x="700" y="298" fill="#94a3b8" font-size="9">sales.invoice (draft + posted)</text>
+          <text x="700" y="316" fill="#94a3b8" font-size="9">sales.invoice_line</text>
+          <text x="700" y="334" fill="#94a3b8" font-size="9">inventory.movement</text>
+          <text x="700" y="352" fill="#94a3b8" font-size="9">finance.receipt</text>
+          <text x="700" y="370" fill="#94a3b8" font-size="9">private_accounts.* (isolated)</text>
+          <text x="700" y="388" fill="#94a3b8" font-size="9">audit.log (full history)</text>
+
+          <!-- Box 11: Config & Metadata -->
+          <rect x="680" y="430" width="280" height="140" rx="6" fill="#0f172a"/>
+          <rect x="680" y="430" width="280" height="140" rx="6" fill="rgba(76,29,149,0.4)" stroke="#a78bfa" stroke-width="1.5"/>
+          <text x="820" y="454" fill="#a78bfa" font-size="12" font-weight="600" text-anchor="middle">Config & Metadata</text>
+          <text x="700" y="478" fill="#94a3b8" font-size="9">alembic_version (20 migrations)</text>
+          <text x="700" y="496" fill="#94a3b8" font-size="9">reason_codes (typed)</text>
+          <text x="700" y="514" fill="#94a3b8" font-size="9">warehouse + branch maps</text>
+          <text x="700" y="532" fill="#94a3b8" font-size="9">sales_targets + marketing</text>
+          <text x="700" y="550" fill="#94a3b8" font-size="9">PostgreSQL 16 + pgvector</text>
+
+          <!-- Box 12: Constraints -->
+          <rect x="680" y="590" width="280" height="100" rx="6" fill="#0f172a"/>
+          <rect x="680" y="590" width="280" height="100" rx="6" fill="rgba(76,29,149,0.4)" stroke="#a78bfa" stroke-width="1.5"/>
+          <text x="820" y="614" fill="#a78bfa" font-size="12" font-weight="600" text-anchor="middle">Key Constraints</text>
+          <text x="700" y="638" fill="#e0b055" font-size="9">ck_stock_balance_nonneg</text>
+          <text x="700" y="656" fill="#e0b055" font-size="9">ck_ar_balance_consistency</text>
+          <text x="700" y="674" fill="#fb7185" font-size="9">POSTING_ENABLED=false (prod)</text>
+        </g>
+
+        <!-- Infra Components -->
+        <g>
+          <!-- Box 13: Docker Compose -->
+          <rect x="1030" y="90" width="210" height="110" rx="6" fill="#0f172a"/>
+          <rect x="1030" y="90" width="210" height="110" rx="6" fill="rgba(120,53,15,0.3)" stroke="#fbbf24" stroke-width="1.5"/>
+          <text x="1135" y="114" fill="#fbbf24" font-size="12" font-weight="600" text-anchor="middle">Docker Compose</text>
+          <text x="1135" y="138" fill="#94a3b8" font-size="9" text-anchor="middle">postgres:16 (5432)</text>
+          <text x="1135" y="156" fill="#94a3b8" font-size="9" text-anchor="middle">app: uvicorn (8000)</text>
+          <text x="1135" y="174" fill="#94a3b8" font-size="9" text-anchor="middle">volumes: pgdata</text>
+          <text x="1135" y="192" fill="#34d399" font-size="9" text-anchor="middle">Health: /health → OK</text>
+
+          <!-- Box 14: CI / Tests -->
+          <rect x="1030" y="220" width="210" height="130" rx="6" fill="#0f172a"/>
+          <rect x="1030" y="220" width="210" height="130" rx="6" fill="rgba(120,53,15,0.3)" stroke="#fbbf24" stroke-width="1.5"/>
+          <text x="1135" y="244" fill="#fbbf24" font-size="12" font-weight="600" text-anchor="middle">CI / Verification</text>
+          <text x="1050" y="268" fill="#94a3b8" font-size="9">GitHub Actions: lint + test</text>
+          <text x="1050" y="286" fill="#94a3b8" font-size="9">verify_invoice_cycle.py</text>
+          <text x="1050" y="304" fill="#94a3b8" font-size="9">Disposable DB per stage</text>
+          <text x="1050" y="322" fill="#94a3b8" font-size="9">Config/workbook hash check</text>
+          <text x="1050" y="340" fill="#34d399" font-size="9" text-anchor="middle">Ruff (scoped) + pytest</text>
+
+          <!-- Box 15: Evidence / Docs -->
+          <rect x="1030" y="370" width="210" height="180" rx="6" fill="#0f172a"/>
+          <rect x="1030" y="370" width="210" height="180" rx="6" fill="rgba(120,53,15,0.3)" stroke="#fbbf24" stroke-width="1.5"/>
+          <text x="1135" y="394" fill="#fbbf24" font-size="12" font-weight="600" text-anchor="middle">Evidence & Docs</text>
+          <text x="1050" y="418" fill="#94a3b8" font-size="9">docs/evidence/ (append-only)</text>
+          <text x="1050" y="436" fill="#94a3b8" font-size="9">Screenshots: desktop + mobile</text>
+          <text x="1050" y="454" fill="#94a3b8" font-size="9">PWA install verified</text>
+          <text x="1050" y="472" fill="#94a3b8" font-size="9">Print layout (A4/A5/A6)</text>
+          <text x="1050" y="490" fill="#94a3b8" font-size="9">Lighthouse CI</text>
+          <text x="1050" y="508" fill="#94a3b8" font-size="9">Demo flow SVG</text>
+          <text x="1050" y="526" fill="#94a3b8" font-size="9">Architecture HTML</text>
+
+          <!-- Box 16: Safety Gates -->
+          <rect x="1030" y="570" width="210" height="120" rx="6" fill="#0f172a"/>
+          <rect x="1030" y="570" width="210" height="120" rx="6" fill="rgba(120,53,15,0.3)" stroke="#fb7185" stroke-width="1.5"/>
+          <text x="1135" y="594" fill="#fb7185" font-size="12" font-weight="600" text-anchor="middle">Safety Gates</text>
+          <text x="1050" y="618" fill="#fb7185" font-size="9">POSTING_ENABLED=false</text>
+          <text x="1050" y="636" fill="#fb7185" font-size="9">medical_dms quarantined</text>
+          <text x="1050" y="654" fill="#fb7185" font-size="9">Source .xlsx frozen (SHA-256)</text>
+          <text x="1050" y="672" fill="#fb7185" font-size="9">No merge to master</text>
+        </g>
+
+        <!-- LEGEND -->
+        <g transform="translate(40, 770)">
+          <rect x="0" y="0" width="1220" height="90" rx="6" fill="#0f172a" stroke="#1e293b" stroke-width="1"/>
+          <text x="10" y="20" fill="#94a3b8" font-size="11" font-weight="600">Legend</text>
+          <g font-size="10">
+            <!-- Row 1 -->
+            <rect x="10" y="30" width="16" height="16" rx="3" fill="rgba(8,51,68,0.4)" stroke="#22d3ee" stroke-width="1.5"/>
+            <text x="34" y="42" fill="#e2e8f0">Frontend (PWA)</text>
+            <rect x="180" y="30" width="16" height="16" rx="3" fill="rgba(6,78,59,0.4)" stroke="#34d399" stroke-width="1.5"/>
+            <text x="204" y="42" fill="#e2e8f0">Backend (FastAPI)</text>
+            <rect x="360" y="30" width="16" height="16" rx="3" fill="rgba(76,29,149,0.4)" stroke="#a78bfa" stroke-width="1.5"/>
+            <text x="384" y="42" fill="#e2e8f0">Database (PostgreSQL)</text>
+            <rect x="560" y="30" width="16" height="16" rx="3" fill="rgba(120,53,15,0.3)" stroke="#fbbf24" stroke-width="1.5"/>
+            <text x="584" y="42" fill="#e2e8f0">Infra / DevOps</text>
+            <rect x="740" y="30" width="16" height="16" rx="3" fill="rgba(136,19,55,0.4)" stroke="#fb7185" stroke-width="1.5"/>
+            <text x="764" y="42" fill="#e2e8f0">Security / Guards</text>
+            <rect x="940" y="30" width="16" height="16" rx="3" fill="rgba(251,146,60,0.3)" stroke="#fb923c" stroke-width="1.5"/>
+            <text x="964" y="42" fill="#e2e8f0">Message Bus / Async</text>
+            <!-- Row 2 -->
+            <path d="M 10 60 L 50 60" fill="none" stroke="#34d399" stroke-width="2" marker-end="url(#arrow)"/>
+            <text x="58" y="64" fill="#94a3b8">Standard flow</text>
+            <path d="M 180 60 L 220 60" fill="none" stroke="#34d399" stroke-width="2" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+            <text x="228" y="64" fill="#94a3b8">Transactional / Migration</text>
+            <path d="M 360 60 L 400 60" fill="none" stroke="#fb7185" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arrowRose)"/>
+            <text x="408" y="64" fill="#94a3b8">Security boundary</text>
+            <path d="M 560 60 L 600 60" fill="none" stroke="#fbbf24" stroke-width="2" marker-end="url(#arrowAmber)"/>
+            <text x="608" y="64" fill="#94a3b8">Container link</text>
+            <path d="M 740 60 L 780 60" fill="none" stroke="#22d3ee" stroke-width="2" marker-end="url(#arrowCyan)"/>
+            <text x="788" y="64" fill="#94a3b8">Client ↔ API</text>
+            <path d="M 940 60 L 980 60" fill="none" stroke="#fb923c" stroke-width="2" marker-end="url(#arrowOrange)"/>
+            <text x="988" y="64" fill="#94a3b8">Async / Bus</text>
+          </g>
+        </g>
+      </svg>
+    </div>
+
+    <div class="summary-grid">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-dot cyan"></div>
+          <h3>Client Layer</h3>
+        </div>
+        <ul>
+          <li>Vanilla JS PWA — no React/Vue build step</li>
+          <li>Arabic/English RTL with single toggle</li>
+          <li>Palette search (⌘K) + mobile drawers</li>
+          <li>Print preview A4/A5/A6, Lighthouse 100/100/100</li>
+          <li>PWA installable, offline-capable service worker</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-dot emerald"></div>
+          <h3>API Layer</h3>
+        </div>
+        <ul>
+          <li>FastAPI + Python 3.14, psycopg3, SQLAlchemy Core</li>
+          <li>Routers: Auth, Sales, Inventory, Finance, Master, Reports</li>
+          <li>Router owns commit/rollback; services own no commits</li>
+          <li>Parameterized SQL via sqlalchemy.text()</li>
+          <li>JWT (HttpOnly) + RBAC: owner/rep/finance/view</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-dot violet"></div>
+          <h3>Data Layer</h3>
+        </div>
+        <ul>
+          <li>PostgreSQL 16, 20 Alembic migrations</li>
+          <li>Core: users, branches, customers, products, batches</li>
+          <li>Transactional: invoices, lines, movements, receipts</li>
+          <li>Constraints: non-negative stock, AR consistency</li>
+          <li>Private accounts isolated; full audit log</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-dot amber"></div>
+          <h3>Infra & Safety</h3>
+        </div>
+        <ul>
+          <li>Docker Compose: Postgres + Uvicorn</li>
+          <li>Disposable-DB test runner (verify_invoice_cycle.py)</li>
+          <li>Config & workbook SHA-256 verification</li>
+          <li>POSTING_ENABLED=false in production</li>
+          <li>Quarantined medical_dms; evidence append-only</li>
+        </ul>
+      </div>
+    </div>
+
+    <footer>
+      Medical Company System — Architecture Diagram • Generated via architecture-diagram skill •
+      <a href="https://github.com/Eli-Mira/erp-medical-dms" target="_blank">Repository</a> •
+      Feature branch: <code>integration/erp-i1-20261026</code>
+    </footer>
+  </div>
+</body>
+</html>
